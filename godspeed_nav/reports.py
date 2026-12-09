@@ -3,12 +3,19 @@ from __future__ import annotations
 from pathlib import Path
 from typing import Any
 
+from godspeed_nav.capability_record import interpret_capability_record
 from godspeed_nav.schemas import infer_capability_lifecycle
 from godspeed_nav.storage import LedgerStore
 from godspeed_nav.trajectory import detect_circular_motion
 
 
-def generate_developmental_report(storage_root: str | Path) -> dict[str, Any]:
+def generate_developmental_report(
+    storage_root: str | Path,
+    capability_record: Any = None,
+    *,
+    capability_delta: Any = None,
+    method_accept: Any = None,
+) -> dict[str, Any]:
     store = LedgerStore(storage_root)
     desired_directions = store.read("desired_directions")
     representational_states = store.read("representational_states")
@@ -20,6 +27,20 @@ def generate_developmental_report(storage_root: str | Path) -> dict[str, Any]:
     capabilities = store.read("capabilities")
     developmental_memory = store.query_developmental_memory()
     critique_findings = store.read("critique_findings")
+    # #232: interpretations validated at runtime ingestion, plus an optional
+    # freshly cited record interpreted for this report. Reporting surfaces
+    # SEA-Forge's qualification/counts/uncertainty as recorded; it never
+    # verdicts improvement itself.
+    capability_interpretations = store.read("capability_interpretations")
+    cited_capability_record = (
+        interpret_capability_record(
+            capability_record,
+            capability_delta=capability_delta,
+            method_accept=method_accept,
+        )
+        if capability_record is not None
+        else None
+    )
 
     settlement_quality: dict[str, int] = {}
     for settlement in settlements:
@@ -127,4 +148,6 @@ def generate_developmental_report(storage_root: str | Path) -> dict[str, Any]:
             "latest": critique_findings[-1] if critique_findings else None,
         },
         "developmental_memory": developmental_memory,
+        "capability_record": cited_capability_record,
+        "capability_record_interpretations": capability_interpretations,
     }

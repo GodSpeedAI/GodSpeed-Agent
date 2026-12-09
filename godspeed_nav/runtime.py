@@ -975,6 +975,38 @@ class NavigationRuntime:
             local_model_sha256=domain_model_sha256,
         )
 
+    def interpret_cited_capability_record(
+        self,
+        record: Any,
+        *,
+        capability_delta: Any = None,
+        method_accept: Any = None,
+    ) -> dict[str, Any]:
+        """#232: validate a cited SEA-Forge capability record and interpret it.
+
+        Surfaces the record's qualification, counts and uncertainty through
+        the runtime (persisted to the ``capability_interpretations`` ledger
+        for reporting) without issuing any GodSpeed-Agent verdict on
+        improvement. ``capability_delta`` / ``method.accept`` are accepted
+        as inputs only; they cannot promote an unproven record. Raises
+        ``CapabilityRecordError`` fail-closed on a missing, malformed or
+        unproven record, before anything is persisted.
+        """
+        from godspeed_nav.capability_record import (  # noqa: PLC0415 — lazy, flat module graph
+            interpret_capability_record,
+        )
+
+        interpretation = interpret_capability_record(
+            record, capability_delta=capability_delta, method_accept=method_accept
+        )
+        stored = {
+            "id": f"cap-int-{uuid4().hex}",
+            **interpretation,
+            "interpreted_at": now_iso(),
+        }
+        self.store.append("capability_interpretations", stored)
+        return stored
+
     def request_capability_promotion(
         self,
         capability_id: str,

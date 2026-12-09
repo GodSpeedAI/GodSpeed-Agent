@@ -72,6 +72,13 @@ The runtime now distinguishes six lifecycle states:
 
 Operator response: do not confuse `active` or `repeated` with `metabolized`, and treat `brittle` as a warning that the capability is still fragile under variation.
 
+## Cited SEA-Forge Capability Record
+
+`capability_record` (when a record is cited) and `capability_record_interpretations` (validations persisted through the runtime) interpret a SEA-Forge capability record (#230, `cge.capability-improvement.v1`); they do not re-judge it:
+
+- Meaning: qualification (`status`/`promoted`/`reasons`), numerator, denominator, outcome breakdown, and uncertainty exactly as the record states them. The record is rejected fail-closed when missing, malformed, or unproven (not promoted, frozen thresholds unmet, or standing below `proven`).
+- Operator response: `independent_verdict` is always null — whether the arrangement improved is SEA-Forge's recorded `promoted` standing, not a GodSpeed-Agent verdict. `capability_delta` and `method.accept` travel as inputs only and cannot promote an unproven record.
+
 ## Identity State
 
 `identity_state` summarizes the active directions, current capabilities, metabolized substrate, and lock-in risks currently shaping the runtime's posture.
