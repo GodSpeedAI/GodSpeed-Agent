@@ -144,7 +144,7 @@ def _validate_uncertainty(
             "Cited capability record rejected: uncertainty.unit must name the "
             f"declared independent sampling unit, got {uncertainty['unit']!r}."
         )
-    if uncertainty["method"] not in _UNCERTAINTY_METHODS:
+    if not isinstance(uncertainty["method"], str) or uncertainty["method"] not in _UNCERTAINTY_METHODS:
         raise _malformed(
             "Cited capability record rejected: uncertainty.method must be one "
             f"of {sorted(_UNCERTAINTY_METHODS)}, got {uncertainty['method']!r}."
@@ -347,6 +347,19 @@ def validate_capability_record(record: Any) -> dict[str, Any]:
             "Cited capability record rejected: supporting_units must be "
             "exactly the units of the contributing settlements."
         )
+    if len({entry["comparison"] for entry in contributing}) != supporting:
+        raise _unproven(
+            "Cited capability record rejected: each supporting settlement "
+            "must cite a distinct comparison (one comparison counts once)."
+        )
+    _unit_by_comparison: dict[str, str] = {}
+    for entry in contributing:
+        _previous_unit = _unit_by_comparison.setdefault(entry["comparison"], entry["unit"])
+        if _previous_unit != entry["unit"]:
+            raise _unproven(
+                "Cited capability record rejected: one comparison must not "
+                "be cited under more than one independent unit."
+            )
     _require_entry_list(
         improvement["exclusions"], "exclusions", ("comparison", "unit", "outcome", "reason")
     )

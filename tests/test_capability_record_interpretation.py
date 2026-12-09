@@ -161,6 +161,8 @@ def test_record_without_improvement_is_rejected():
         lambda r: r.update(supporting=2),  # inconsistent supported count
         lambda r: r["uncertainty"].update(adds_promotion_gate=True),
         lambda r: r["uncertainty"].update(method="made_up"),
+        lambda r: r["uncertainty"].update(method=[]),
+        lambda r: r["uncertainty"].update(method={}),
         lambda r: r.pop("uncertainty"),
         lambda r: r.pop("denominator"),
     ],
@@ -202,6 +204,15 @@ def _forge_low_rate(record: dict) -> None:
 def test_unproven_record_is_rejected_fail_closed(mutate):
     record = _promoted_improvement()
     mutate(record)
+    with pytest.raises(CapabilityRecordError) as err:
+        interpret_capability_record(record)
+    assert err.value.code == "unproven_capability_record"
+
+
+def test_repeated_comparison_cannot_satisfy_the_supporting_unit_gate():
+    record = _promoted_improvement()
+    for entry in record["contributing"]:
+        entry["comparison"] = "sea-forge:comparison:c1@1"
     with pytest.raises(CapabilityRecordError) as err:
         interpret_capability_record(record)
     assert err.value.code == "unproven_capability_record"
